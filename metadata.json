@@ -1,0 +1,6 @@
+{
+  "name": "MYRN | مايرن لملابس الجيم والطباعة المخصصة",
+  "description": "متجر مايرن لملابس الجيم واللياقة البدنية مع استوديو تفاعلي للطباعة على التيشرتات ولوحة تحكم خاصة لاستلام وإدارة الطلبات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

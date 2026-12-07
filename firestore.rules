@@ -1,0 +1,371 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        ('email' in request.auth.token && request.auth.token.email.lower() == 'royalhasony@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'category', 'description', 'basePrice',
+        'printExtraPrice', 'imageUrl', 'printable', 'inStock',
+        'sizes', 'colors', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'name', 'category', 'description', 'basePrice',
+        'printExtraPrice', 'imageUrl', 'extraImages', 'printable', 'inStock',
+        'sizes', 'colors', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.category in ['tshirts', 'shorts', 'sets', 'printed_tees', 'oversized', 'compression', 'hoodie', 'tank']
+      && data.description is string && data.description.size() >= 0 && data.description.size() <= 500
+      && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 10000000
+      && data.printExtraPrice is number && data.printExtraPrice >= 0 && data.printExtraPrice <= 1000000
+      && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 90000
+      && (!('extraImages' in data) || (
+        data.extraImages is list
+        && data.extraImages.size() >= 0
+        && data.extraImages.size() <= 6
+        && (data.extraImages.size() == 0 || (
+          data.extraImages[0] is string
+          && data.extraImages[0].size() >= 1
+          && data.extraImages[0].size() <= 75000
+        ))
+      ))
+      && data.printable is bool
+      && data.inStock is bool
+      && data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 10 && data.sizes[0] is string
+      && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 10 && data.colors[0] is map
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPrintDesign(data) {
+      return data.keys().hasAll(['id', 'title', 'categoryLabel', 'imageUrl', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'categoryLabel', 'imageUrl', 'active', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 100
+        && data.categoryLabel is string && data.categoryLabel.size() >= 1 && data.categoryLabel.size() <= 50
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 90000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteCategoryItem(cat) {
+      return cat is map
+        && cat.keys().hasAll(['id', 'label', 'subtitle', 'imageUrl', 'matchCategories'])
+        && cat.keys().hasOnly(['id', 'label', 'subtitle', 'imageUrl', 'matchCategories'])
+        && cat.id is string && cat.id.size() >= 1 && cat.id.size() <= 60
+        && cat.label is string && cat.label.size() >= 1 && cat.label.size() <= 120
+        && cat.subtitle is string && cat.subtitle.size() >= 0 && cat.subtitle.size() <= 240
+        && cat.imageUrl is string && cat.imageUrl.size() >= 0 && cat.imageUrl.size() <= 95000
+        && cat.matchCategories is list && cat.matchCategories.size() >= 1 && cat.matchCategories.size() <= 8
+        && cat.matchCategories[0] is string;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'storeName', 'currencyLabel', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'storeName', 'storeSubtitle', 'logoUrl', 'showLogo',
+        'heroKicker', 'heroTitle', 'heroSubtitle', 'heroPrimaryCta',
+        'heroSecondaryCta', 'heroImageUrl', 'showHeroImage', 'heroHighlights',
+        'categoriesKicker', 'categoriesTitle', 'categories',
+        'catalogKicker', 'catalogTitle', 'productCardCtaLabel',
+        'studioTitle', 'studioDescription',
+        'trackingTitle', 'trackingSubtitle', 'trackingButtonLabel',
+        'cartButtonLabel', 'currencyLabel', 'whatsappNumber',
+        'instagramUsername', 'instagramQrUrl', 'showInstagramSection',
+        'printFrontMockupUrl', 'printBackMockupUrl',
+        'footerText', 'showFooter',
+        'catalogInitialized', 'galleryInitialized',
+        'visibleSections', 'navLabels', 'updatedAt'
+      ])
+      && data.storeName is string && data.storeName.size() >= 0 && data.storeName.size() <= 160
+      && (!('storeSubtitle' in data) || (data.storeSubtitle is string && data.storeSubtitle.size() <= 240))
+      && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 100000))
+      && (!('showLogo' in data) || data.showLogo is bool)
+      && (!('heroKicker' in data) || (data.heroKicker is string && data.heroKicker.size() <= 240))
+      && (!('heroTitle' in data) || (data.heroTitle is string && data.heroTitle.size() <= 400))
+      && (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 900))
+      && (!('heroPrimaryCta' in data) || (data.heroPrimaryCta is string && data.heroPrimaryCta.size() <= 120))
+      && (!('heroSecondaryCta' in data) || (data.heroSecondaryCta is string && data.heroSecondaryCta.size() <= 120))
+      && (!('heroImageUrl' in data) || (data.heroImageUrl is string && data.heroImageUrl.size() <= 100000))
+      && (!('showHeroImage' in data) || data.showHeroImage is bool)
+      && (!('heroHighlights' in data) || (data.heroHighlights is string && data.heroHighlights.size() <= 480))
+      && (!('categoriesKicker' in data) || (data.categoriesKicker is string && data.categoriesKicker.size() <= 240))
+      && (!('categoriesTitle' in data) || (data.categoriesTitle is string && data.categoriesTitle.size() <= 240))
+      && (!('categories' in data) || (
+        data.categories is list
+        && data.categories.size() >= 0
+        && data.categories.size() <= 10
+        && (data.categories.size() == 0 || isValidSiteCategoryItem(data.categories[0]))
+      ))
+      && (!('catalogKicker' in data) || (data.catalogKicker is string && data.catalogKicker.size() <= 240))
+      && (!('catalogTitle' in data) || (data.catalogTitle is string && data.catalogTitle.size() <= 240))
+      && (!('productCardCtaLabel' in data) || (data.productCardCtaLabel is string && data.productCardCtaLabel.size() <= 120))
+      && (!('studioTitle' in data) || (data.studioTitle is string && data.studioTitle.size() <= 240))
+      && (!('studioDescription' in data) || (data.studioDescription is string && data.studioDescription.size() <= 700))
+      && (!('trackingTitle' in data) || (data.trackingTitle is string && data.trackingTitle.size() <= 240))
+      && (!('trackingSubtitle' in data) || (data.trackingSubtitle is string && data.trackingSubtitle.size() <= 480))
+      && (!('trackingButtonLabel' in data) || (data.trackingButtonLabel is string && data.trackingButtonLabel.size() <= 120))
+      && (!('cartButtonLabel' in data) || (data.cartButtonLabel is string && data.cartButtonLabel.size() <= 80))
+      && data.currencyLabel is string && data.currencyLabel.size() >= 0 && data.currencyLabel.size() <= 40
+      && (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 60))
+      && (!('instagramUsername' in data) || (data.instagramUsername is string && data.instagramUsername.size() <= 120))
+      && (!('instagramQrUrl' in data) || (data.instagramQrUrl is string && data.instagramQrUrl.size() <= 100000))
+      && (!('showInstagramSection' in data) || data.showInstagramSection is bool)
+      && (!('printFrontMockupUrl' in data) || (data.printFrontMockupUrl is string && data.printFrontMockupUrl.size() <= 100000))
+      && (!('printBackMockupUrl' in data) || (data.printBackMockupUrl is string && data.printBackMockupUrl.size() <= 100000))
+      && (!('footerText' in data) || (data.footerText is string && data.footerText.size() <= 360))
+      && (!('showFooter' in data) || data.showFooter is bool)
+      && (!('catalogInitialized' in data) || data.catalogInitialized is bool)
+      && (!('galleryInitialized' in data) || data.galleryInitialized is bool)
+      && (!('visibleSections' in data) || (
+        data.visibleSections is map
+        && data.visibleSections.keys().hasOnly(['home', 'categories', 'catalog', 'studio', 'tracking'])
+        && (!('home' in data.visibleSections) || data.visibleSections.home is bool)
+        && (!('categories' in data.visibleSections) || data.visibleSections.categories is bool)
+        && (!('catalog' in data.visibleSections) || data.visibleSections.catalog is bool)
+        && (!('studio' in data.visibleSections) || data.visibleSections.studio is bool)
+        && (!('tracking' in data.visibleSections) || data.visibleSections.tracking is bool)
+      ))
+      && (!('navLabels' in data) || (
+        data.navLabels is map
+        && data.navLabels.keys().hasOnly(['home', 'categories', 'catalog', 'studio', 'tracking'])
+        && (!('home' in data.navLabels) || (data.navLabels.home is string && data.navLabels.home.size() <= 80))
+        && (!('categories' in data.navLabels) || (data.navLabels.categories is string && data.navLabels.categories.size() <= 80))
+        && (!('catalog' in data.navLabels) || (data.navLabels.catalog is string && data.navLabels.catalog.size() <= 80))
+        && (!('studio' in data.navLabels) || (data.navLabels.studio is string && data.navLabels.studio.size() <= 80))
+        && (!('tracking' in data.navLabels) || (data.navLabels.tracking is string && data.navLabels.tracking.size() <= 80))
+      ))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(item) {
+      return item is map
+        && item.keys().hasAll(['productId', 'productName', 'size', 'colorName', 'colorHex', 'quantity', 'unitPrice', 'printFee', 'hasCustomPrint'])
+        && item.keys().hasOnly(['productId', 'productName', 'size', 'colorName', 'colorHex', 'quantity', 'unitPrice', 'printFee', 'hasCustomPrint', 'printConfig'])
+        && item.productId is string && item.productId.size() >= 1 && item.productId.size() <= 64
+        && item.productName is string && item.productName.size() >= 1 && item.productName.size() <= 120
+        && item.size is string && item.size.size() >= 1 && item.size.size() <= 16
+        && item.colorName is string && item.colorName.size() >= 1 && item.colorName.size() <= 40
+        && item.colorHex is string && item.colorHex.size() >= 4 && item.colorHex.size() <= 16
+        && item.quantity is number && item.quantity >= 1 && item.quantity <= 20
+        && item.unitPrice is number && item.unitPrice >= 0 && item.unitPrice <= 10000000
+        && item.printFee is number && item.printFee >= 0 && item.printFee <= 1000000
+        && item.hasCustomPrint is bool
+        && (!('printConfig' in item) || (
+          item.printConfig is map
+          && item.printConfig.keys().hasOnly([
+            'side', 'text', 'textColor', 'fontStyle', 'fontSize', 'imageScale',
+            'placement', 'motifId', 'galleryDesignId', 'galleryDesignTitle',
+            'galleryImageUrl', 'customImageDataUrl', 'customImages', 'printNotes',
+            'offsetX', 'offsetY'
+          ])
+          && (!('side' in item.printConfig) || item.printConfig.side in ['front', 'back'])
+          && (!('text' in item.printConfig) || (item.printConfig.text is string && item.printConfig.text.size() <= 80))
+          && (!('textColor' in item.printConfig) || (item.printConfig.textColor is string && item.printConfig.textColor.size() <= 20))
+          && (!('fontStyle' in item.printConfig) || (item.printConfig.fontStyle is string && item.printConfig.fontStyle.size() <= 30))
+          && (!('fontSize' in item.printConfig) || (item.printConfig.fontSize is number && item.printConfig.fontSize >= 8 && item.printConfig.fontSize <= 80))
+          && (!('imageScale' in item.printConfig) || (item.printConfig.imageScale is number && item.printConfig.imageScale >= 0.3 && item.printConfig.imageScale <= 2.2))
+          && (!('placement' in item.printConfig) || item.printConfig.placement in ['center_chest', 'left_chest', 'right_shoulder', 'left_shoulder', 'back_upper', 'back_full'])
+          && (!('motifId' in item.printConfig) || (item.printConfig.motifId is string && item.printConfig.motifId.size() <= 40))
+          && (!('galleryDesignId' in item.printConfig) || (item.printConfig.galleryDesignId is string && item.printConfig.galleryDesignId.size() <= 64))
+          && (!('galleryDesignTitle' in item.printConfig) || (item.printConfig.galleryDesignTitle is string && item.printConfig.galleryDesignTitle.size() <= 100))
+          && (!('galleryImageUrl' in item.printConfig) || (item.printConfig.galleryImageUrl is string && item.printConfig.galleryImageUrl.size() <= 90000))
+          && (!('customImageDataUrl' in item.printConfig) || (item.printConfig.customImageDataUrl is string && item.printConfig.customImageDataUrl.size() <= 85000))
+          && (!('customImages' in item.printConfig) || (
+            item.printConfig.customImages is list
+            && item.printConfig.customImages.size() >= 1
+            && item.printConfig.customImages.size() <= 4
+            && item.printConfig.customImages[0] is string
+            && item.printConfig.customImages[0].size() <= 45000
+          ))
+          && (!('printNotes' in item.printConfig) || (item.printConfig.printNotes is string && item.printConfig.printNotes.size() <= 300))
+          && (!('offsetX' in item.printConfig) || (item.printConfig.offsetX is number && item.printConfig.offsetX >= -150 && item.printConfig.offsetX <= 150))
+          && (!('offsetY' in item.printConfig) || (item.printConfig.offsetY is number && item.printConfig.offsetY >= -150 && item.printConfig.offsetY <= 150))
+        ));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'orderCode', 'customerName', 'customerPhone', 'customerCity',
+        'customerAddress', 'items', 'subtotal', 'printFeeTotal',
+        'totalPrice', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderCode', 'customerName', 'customerPhone', 'customerBackupPhone',
+        'customerInstagram', 'customerCity', 'customerAddress', 'locationCoords',
+        'notes', 'items', 'subtotal', 'printFeeTotal', 'totalPrice', 'status',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.orderCode) && data.orderCode.size() >= 4 && data.orderCode.size() <= 32
+      && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+      && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30
+      && (!('customerBackupPhone' in data) || (data.customerBackupPhone is string && data.customerBackupPhone.size() >= 6 && data.customerBackupPhone.size() <= 30))
+      && (!('customerInstagram' in data) || (data.customerInstagram is string && data.customerInstagram.size() >= 2 && data.customerInstagram.size() <= 60))
+      && data.customerCity is string && data.customerCity.size() >= 2 && data.customerCity.size() <= 80
+      && data.customerAddress is string && data.customerAddress.size() >= 4 && data.customerAddress.size() <= 300
+      && (!('locationCoords' in data) || (data.locationCoords is string && data.locationCoords.size() <= 80))
+      && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+      && data.items is list && data.items.size() >= 1 && data.items.size() <= 5 && isValidOrderItem(data.items[0])
+      && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000000
+      && data.printFeeTotal is number && data.printFeeTotal >= 0 && data.printFeeTotal <= 5000000
+      && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 55000000
+      && data.status in ['pending', 'printing', 'shipped', 'completed', 'cancelled']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderTracking(data) {
+      return data.keys().hasAll(['orderId', 'orderCode', 'status', 'itemCount', 'totalPrice', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['orderId', 'orderCode', 'status', 'itemCount', 'totalPrice', 'createdAt', 'updatedAt'])
+        && isValidId(data.orderId)
+        && isValidId(data.orderCode) && data.orderCode.size() >= 4 && data.orderCode.size() <= 32
+        && data.status in ['pending', 'printing', 'shipped', 'completed', 'cancelled']
+        && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 200
+        && data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 55000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Storefront Products
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'description', 'basePrice', 'printExtraPrice',
+          'imageUrl', 'extraImages', 'printable', 'inStock', 'sizes', 'colors', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 2. Curated Print Gallery (Managed by Admin, readable by Storefront)
+    match /print_gallery/{designId} {
+      allow get: if isValidId(designId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(designId)
+        && isValidPrintDesign(incoming())
+        && incoming().id == designId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(designId)
+        && isValidPrintDesign(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'categoryLabel', 'imageUrl', 'active', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(designId);
+    }
+
+    // 3. Storefront Website Settings (Managed by Admin, readable by Storefront)
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(settingId)
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // 4. Customer Orders (Strictly Private PII: Admin-only read/list/update/delete)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderCode == existing().orderCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'notes']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 5. Order Tracking Projection (Zero PII, direct get by exact orderCode only, no list)
+    match /order_tracking/{orderCode} {
+      allow get: if isValidId(orderCode);
+      allow list: if false;
+      allow create: if isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && incoming().orderCode == orderCode
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/orders/$(incoming().orderId));
+      allow update: if isAdmin()
+        && isValidId(orderCode)
+        && isValidOrderTracking(incoming())
+        && incoming().orderId == existing().orderId
+        && incoming().orderCode == existing().orderCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderCode);
+    }
+
+    // 6. Admins Allowlist
+    match /admins/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Gym apparel product sold in the MYRN storefront.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["tshirts", "shorts", "sets", "printed_tees", "oversized", "compression", "hoodie", "tank"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "basePrice": {
+          "type": "number"
+        },
+        "printExtraPrice": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90000
+        },
+        "extraImages": {
+          "type": "array",
+          "description": "Additional photos such as model/worn shots and alternate angles (max 6)."
+        },
+        "printable": {
+          "type": "boolean"
+        },
+        "inStock": {
+          "type": "boolean"
+        },
+        "sizes": {
+          "type": "array"
+        },
+        "colors": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "description",
+        "basePrice",
+        "printExtraPrice",
+        "imageUrl",
+        "printable",
+        "inStock",
+        "sizes",
+        "colors",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrintDesign": {
+      "title": "PrintDesign",
+      "description": "Curated print gallery design managed by the store owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "categoryLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 90000
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "title", "categoryLabel", "imageUrl", "active", "createdAt", "updatedAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Storefront configuration, categories, visibility toggles, and editable website content.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "storeSubtitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 90000 },
+        "showLogo": { "type": "boolean" },
+        "heroKicker": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "heroTitle": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "heroSubtitle": { "type": "string", "minLength": 0, "maxLength": 450 },
+        "heroPrimaryCta": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "heroSecondaryCta": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "heroImageUrl": { "type": "string", "minLength": 0, "maxLength": 90000 },
+        "showHeroImage": { "type": "boolean" },
+        "heroHighlights": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "categoriesKicker": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "categoriesTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "categories": { "type": "array" },
+        "catalogKicker": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "catalogTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "productCardCtaLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "studioTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "studioDescription": { "type": "string", "minLength": 0, "maxLength": 350 },
+        "trackingTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "trackingSubtitle": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "trackingButtonLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "cartButtonLabel": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "currencyLabel": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "instagramUsername": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "instagramQrUrl": { "type": "string", "minLength": 0, "maxLength": 90000 },
+        "showInstagramSection": { "type": "boolean" },
+        "printFrontMockupUrl": { "type": "string", "minLength": 0, "maxLength": 90000 },
+        "printBackMockupUrl": { "type": "string", "minLength": 0, "maxLength": 90000 },
+        "footerText": { "type": "string", "minLength": 0, "maxLength": 180 },
+        "showFooter": { "type": "boolean" },
+        "catalogInitialized": { "type": "boolean" },
+        "galleryInitialized": { "type": "boolean" },
+        "visibleSections": { "type": "object" },
+        "navLabels": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "currencyLabel",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer apparel order with delivery details and curated print specification.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "customerBackupPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "customerInstagram": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "customerCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "customerAddress": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 300
+        },
+        "locationCoords": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "printFeeTotal": {
+          "type": "number"
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "printing", "shipped", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerName",
+        "customerPhone",
+        "customerCity",
+        "customerAddress",
+        "items",
+        "subtotal",
+        "printFeeTotal",
+        "totalPrice",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Non-PII order status projection looked up strictly by exact orderCode.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "printing", "shipped", "completed", "cancelled"]
+        },
+        "itemCount": {
+          "type": "number"
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "orderCode",
+        "status",
+        "itemCount",
+        "totalPrice",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Store admin allowlist document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront gym apparel catalog."
+    },
+    "/print_gallery/{designId}": {
+      "schema": { "$ref": "#/entities/PrintDesign" },
+      "description": "Curated gallery of approved print designs selectable by customers."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Editable storefront content and branding settings."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Private customer orders containing PII and custom print specs. Readable and updatable strictly by verified admin."
+    },
+    "/order_tracking/{orderCode}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Non-PII order status document accessible only by direct document get using the exact orderCode."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role records."
+    }
+  }
+}
